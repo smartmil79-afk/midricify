@@ -53,6 +53,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
           ))}
         </div>
 
+        <div className="mt-3 rounded-xl border bg-white px-4 py-3 text-sm text-slate-600">Invoice FX rate: 1 {invoice.currency_code} = {Number(invoice.exchange_rate_to_base??1).toLocaleString('en-NG')} {ctx.organization.base_currency} · Recoverable input tax: {new Intl.NumberFormat('en-NG',{style:'currency',currency:invoice.currency_code}).format(Number(invoice.recoverable_tax_amount??0))}</div>
         <section className="mt-5 rounded-xl border bg-white p-5">
           <h2 className="font-semibold">Three-way match results</h2>
           <p className={`mt-1 text-sm ${match.matched ? "text-green-700" : "text-amber-700"}`}>
@@ -131,7 +132,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
                   <th className="p-2 text-left">Reference</th>
                   <th className="p-2 text-left">Date</th>
                   <th className="p-2 text-right">Amount</th>
-                  <th className="p-2 text-left">Method</th>
+                  <th className="p-2 text-left">Method</th><th className="p-2 text-right">FX rate</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,7 +141,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
                     <td className="p-2">{payment.payment_reference}</td>
                     <td className="p-2">{payment.payment_date}</td>
                     <td className="p-2 text-right">{payment.amount}</td>
-                    <td className="p-2">{payment.method}</td>
+                    <td className="p-2">{payment.method}</td><td className="p-2 text-right">1 {invoice.currency_code} = {Number(payment.exchange_rate_to_base??1).toLocaleString('en-NG')} {ctx.organization.base_currency}</td>
                   </tr>
                 ))}
               </tbody>
@@ -151,7 +152,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
         </section>
 
         <div className="mt-5">
-          <InvoiceActions invoiceId={invoice.id} status={invoice.status} outstanding={outstanding} />
+          <InvoiceActions invoiceId={invoice.id} status={invoice.status} outstanding={outstanding} currencyCode={invoice.currency_code} baseCurrency={ctx.organization.base_currency} />
         </div>
       </div>
     </main>
