@@ -42,6 +42,9 @@ export default async function FinanceConfigurationPage() {
     .order("submitted_at", { ascending: false });
   const latest = new Map<string, Signoff>();
   for (const row of data ?? []) if (!latest.has(row.configuration_type)) latest.set(row.configuration_type, row as Signoff);
+  const actorIds = [...new Set((data ?? []).flatMap((row: any) => [row.submitted_by, row.decided_by].filter(Boolean)))];
+  const { data: profiles } = actorIds.length ? await supabase.from("profiles").select("id,full_name").in("id", actorIds) : { data: [] };
+  const actorNames = new Map((profiles ?? []).map((profile: any) => [profile.id, profile.full_name || profile.id]));
   const canApprove = approverRoles.includes(ctx.membership.role);
 
   return <main className="min-h-screen bg-slate-50 p-5 md:p-10"><div className="mx-auto max-w-7xl">
@@ -54,7 +57,7 @@ export default async function FinanceConfigurationPage() {
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">1. Proposed Chart of Accounts</h2>{latest.has("chart_of_accounts") && <Status status={latest.get("chart_of_accounts")!.status}/>}</div>
         <p className="mt-2 text-sm leading-6 text-slate-600">{FINANCE_PROPOSALS.chart_of_accounts.summary}</p>
         <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-500"><th className="py-2 pr-3">Code</th><th className="py-2 pr-3">Account</th><th className="py-2 pr-3">Type</th><th className="py-2">Normal</th></tr></thead><tbody>{FINANCE_PROPOSALS.chart_of_accounts.accounts.map(a=><tr key={a.code} className="border-b last:border-0"><td className="py-2 pr-3 font-mono">{a.code}</td><td className="py-2 pr-3">{a.name}{a.control && <span className="ml-2 text-xs text-slate-500">Control</span>}</td><td className="py-2 pr-3 capitalize">{a.type.replaceAll("_"," ")}</td><td className="py-2 capitalize">{a.normal}</td></tr>)}</tbody></table></div>
-        <ProposalActions type="chart_of_accounts" signoff={latest.get("chart_of_accounts")} canApprove={canApprove}/>
+        <ProposalActions type="chart_of_accounts" signoff={latest.get("chart_of_accounts")} canApprove={canApprove} currentUserId={ctx.user.id} actorNames={actorNames}/>
       </section>
 
       <section className="rounded-2xl border bg-white p-5">
@@ -75,10 +78,12 @@ export default async function FinanceConfigurationPage() {
   </div></main>;
 }
 
-function ProposalActions({type,signoff,canApprove}:{type:keyof typeof FINANCE_PROPOSALS;signoff?:Signoff;canApprove:boolean}) {
-  if (!signoff || signoff.version !== FINANCE_PROPOSAL_VERSION || signoff.status === "rejected") {
-    return <form action={submitFinanceConfigurationProposal} className="mt-5 border-t pt-4"><input type="hidden" name="configuration_type" value={type}/><button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">{signoff?.status === "rejected" ? "Resubmit revised proposal" : "Submit for Finance approval"}</button></form>;
+function ProposalActions({type,signoff,canApprove,currentUserId,actorNames}:{type:keyof typeof FINANCE_PROPOSALS;signoff?:Signoff;canApprove:boolean;currentUserId:string;actorNames:Map<string,string>}) {
+  if (!signoff) {
+    return canApprove ? <form action={submitFinanceConfigurationProposal} className="mt-5 border-t pt-4"><input type="hidden" name="configuration_type" value={type}/><button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Submit for Finance approval</button></form> : <p className="mt-5 border-t pt-4 text-sm text-slate-500">A Finance Officer or Company Admin must submit this proposal.</p>;
   }
-  if (signoff.status === "approved") return <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><strong>Approved</strong><p className="mt-1">Decision recorded {date(signoff.decided_at)}. {signoff.decision_note || "No additional comment."}</p></div>;
-  return <div className="mt-5 border-t pt-4"><p className="text-sm font-medium text-amber-800">Awaiting an independent Finance decision · submitted {date(signoff.submitted_at)}</p>{canApprove && <form action={decideFinanceConfiguration} className="mt-3 grid gap-3"><input type="hidden" name="signoff_id" value={signoff.id}/><textarea name="decision_note" rows={2} placeholder="Approval note or rejection reason" className="w-full rounded-lg border p-3 text-sm" required/><div className="flex flex-wrap gap-2"><button name="decision" value="approved" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button name="decision" value="rejected" className="rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div></form>}</div>;
+  if (signoff.status === "approved") return <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><strong>Approved</strong><p className="mt-1">Submitted by {actorNames.get(signoff.submitted_by) || signoff.submitted_by}. Approved by {actorNames.get(signoff.decided_by || "") || signoff.decided_by} on {date(signoff.decided_at)}. {signoff.decision_note || "No additional comment."}</p></div>;
+  if (signoff.status === "rejected") return <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"><strong>Rejected</strong><p className="mt-1">Submitted by {actorNames.get(signoff.submitted_by) || signoff.submitted_by}. Decision by {actorNames.get(signoff.decided_by || "") || signoff.decided_by} on {date(signoff.decided_at)}.</p><p className="mt-2">{signoff.decision_note || "No rejection reason was supplied."}</p><p className="mt-2 text-xs">The proposal must be revised and assigned a new version before it can be resubmitted.</p></div>;
+  const isSubmitter = signoff.submitted_by === currentUserId;
+  return <div className="mt-5 border-t pt-4"><p className="text-sm font-medium text-amber-800">Awaiting an independent Finance decision · submitted by {actorNames.get(signoff.submitted_by) || signoff.submitted_by} on {date(signoff.submitted_at)}</p>{canApprove && !isSubmitter && <form action={decideFinanceConfiguration} className="mt-3 grid gap-3"><input type="hidden" name="signoff_id" value={signoff.id}/><textarea name="decision_note" rows={2} placeholder="Approval note or rejection reason" className="w-full rounded-lg border p-3 text-sm" required/><div className="flex flex-wrap gap-2"><button name="decision" value="approved" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Approve</button><button name="decision" value="rejected" className="rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div></form>}{isSubmitter && <p className="mt-3 text-sm text-slate-500">You submitted this proposal. Another authorised Finance Officer or Company Admin must decide it.</p>}</div>;
 }
