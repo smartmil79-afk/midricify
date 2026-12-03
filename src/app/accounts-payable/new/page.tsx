@@ -11,7 +11,7 @@ export default async function NewInvoicePage() {
   if (ctx?.organization) {
     const { data } = await sb
       .from("purchase_orders")
-      .select("id,po_number,status,vendor_id,currency_code,vendors(name),purchase_order_items(id,description,quantity,unit,unit_price)")
+      .select("id,po_number,status,vendor_id,currency_code,exchange_rate_to_base,vendors(name),purchase_order_items(id,description,quantity,unit,unit_price)")
       .eq("organization_id", ctx.organization.id)
       .in("status", ["approved", "sent", "acknowledged", "partially_received", "received"])
       .order("created_at", { ascending: false });
@@ -30,7 +30,7 @@ export default async function NewInvoicePage() {
         <h1 className="mt-4 text-2xl font-bold">Record Supplier Invoice</h1>
         <p className="mb-5 text-slate-500">Capture an invoice and run automated three-way matching.</p>
         {orders.length > 0 ? (
-          <InvoiceForm orders={orders} />
+          <InvoiceForm orders={orders} baseCurrency={ctx?.organization?.base_currency??'NGN'} />
         ) : (
           <div className="rounded-xl border bg-white p-6">
             No approved Purchase Orders are available for invoicing.
