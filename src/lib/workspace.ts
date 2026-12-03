@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 
 export type WorkspaceContext = {
   user: { id: string; email: string | null; fullName: string | null };
@@ -8,19 +9,26 @@ export type WorkspaceContext = {
   memberCount: number;
 };
 
+export const ACTIVE_WORKSPACE_COOKIE = "midricify_active_workspace";
+
 export async function getWorkspaceContext(): Promise<WorkspaceContext | null> {
   try {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data: memberships } = await supabase
-      .from("organization_memberships")
-      .select("organization_id, role, department_id")
-      .eq("user_id", auth.user.id)
-      .eq("status", "active")
-      .order("created_at", { ascending: true })
-      .limit(1);
-    const membership = memberships?.[0] ?? null;
+
+    const [{ data: memberships }, cookieStore] = await Promise.all([
+      supabase.from("organization_memberships")
+        .select("organization_id,role,department_id,created_at")
+        .eq("user_id", auth.user.id)
+        .eq("status", "active")
+        .order("created_at", { ascending: true }),
+      cookies()
+    ]);
+    const available = memberships ?? [];
+    const selectedId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
+    const membership = available.find((item) => item.organization_id === selectedId) ?? available[0] ?? null;
+
     let organization = null;
     let departments: WorkspaceContext["departments"] = [];
     let memberCount = 0;
