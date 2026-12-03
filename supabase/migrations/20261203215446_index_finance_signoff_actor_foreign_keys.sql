@@ -1,0 +1,2 @@
+create index if not exists finance_configuration_signoffs_submitted_by_idx on public.finance_configuration_signoffs(submitted_by);
+create index if not exists finance_configuration_signoffs_decided_by_idx on public.finance_configuration_signoffs(decided_by) where decided_by is not null;
