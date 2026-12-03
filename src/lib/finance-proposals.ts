@@ -1,4 +1,4 @@
-export const FINANCE_PROPOSAL_VERSION = "2026-12-03-v1";
+export const FINANCE_PROPOSAL_VERSION = "2026-12-03-v2";
 
 export const FINANCE_PROPOSALS = {
   chart_of_accounts: {
@@ -9,7 +9,7 @@ export const FINANCE_PROPOSALS = {
       { code: "1100", name: "Bank operating accounts", type: "asset", normal: "debit", control: false },
       { code: "1200", name: "Inventory", type: "asset", normal: "debit", control: false },
       { code: "1300", name: "Recoverable input VAT", type: "asset", normal: "debit", control: false },
-      { code: "2100", name: "Goods received not invoiced (GRNI)", type: "liability", normal: "credit", control: true },
+      { code: "2100", name: "Goods received not invoiced (GRNI)", type: "liability", normal: "credit", control: false },
       { code: "2200", name: "Accounts payable control", type: "liability", normal: "credit", control: true },
       { code: "2300", name: "Tax payable", type: "liability", normal: "credit", control: false },
       { code: "3000", name: "Share capital", type: "equity", normal: "credit", control: false },
@@ -19,7 +19,7 @@ export const FINANCE_PROPOSALS = {
       { code: "6000", name: "Operating expenses", type: "expense", normal: "debit", control: false },
       { code: "7100", name: "Realised foreign-exchange gain", type: "other_income", normal: "credit", control: false },
       { code: "7200", name: "Realised foreign-exchange loss", type: "other_expense", normal: "debit", control: false },
-      { code: "7300", name: "Purchase price variance", type: "other_expense", normal: "debit", control: false }
+      { code: "7300", name: "Purchase price variance", type: "expense", normal: "debit", control: false }
     ]
   },
   account_mappings: {
