@@ -50,6 +50,8 @@ export default async function FinanceConfigurationPage() {
   return <main className="min-h-screen bg-slate-50 p-5 md:p-10"><div className="mx-auto max-w-7xl">
     <Link href="/accounting" className="text-sm font-medium text-blue-700">← Accounting</Link>
     <div className="mt-4 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-3xl font-bold text-slate-900">Finance Configuration & Sign-off</h1><p className="mt-2 text-slate-600">Review and formally approve the proposed accounting foundation for {ctx.organization.name}.</p></div><span className="rounded-xl border bg-white px-4 py-2 text-sm text-slate-600">Base currency: <strong className="text-slate-900">{ctx.organization.base_currency}</strong></span></div>
+    {params.error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{decodeURIComponent(params.error)}</div>}
+    {params.result && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Finance configuration action recorded: {params.result.replaceAll("_"," ")}.</div>}
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Important:</strong> These are proposed defaults, not approved accounting policy. Approval records the Finance decision only. It does not create accounts, post journals, migrate historical invoices or payments, or change production.</div>
 
     <div className="mt-7 grid gap-6 xl:grid-cols-2">
@@ -64,7 +66,7 @@ export default async function FinanceConfigurationPage() {
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">2. Proposed Account Mappings</h2>{latest.has("account_mappings") && <Status status={latest.get("account_mappings")!.status}/>}</div>
         <p className="mt-2 text-sm leading-6 text-slate-600">{FINANCE_PROPOSALS.account_mappings.summary}</p>
         <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-xs uppercase text-slate-500"><th className="py-2 pr-3">System key</th><th className="py-2 pr-3">Suggested account</th><th className="py-2">Finance note</th></tr></thead><tbody>{FINANCE_PROPOSALS.account_mappings.mappings.map(m=><tr key={m.key} className="border-b last:border-0 align-top"><td className="py-2 pr-3 font-mono text-xs">{m.key}</td><td className="py-2 pr-3">{m.code} · {m.account}</td><td className="py-2 text-xs text-slate-600">{m.note}</td></tr>)}</tbody></table></div>
-        <ProposalActions type="account_mappings" signoff={latest.get("account_mappings")} canApprove={canApprove}/>
+        <ProposalActions type="account_mappings" signoff={latest.get("account_mappings")} canApprove={canApprove} currentUserId={ctx.user.id} actorNames={actorNames}/>
       </section>
 
       <section className="rounded-2xl border bg-white p-5 xl:col-span-2">
@@ -74,7 +76,7 @@ export default async function FinanceConfigurationPage() {
         <ProposalActions type="opening_balance_policy" signoff={latest.get("opening_balance_policy")} canApprove={canApprove}/>
       </section>
     </div>
-    <p className="mt-6 text-xs text-slate-500">Proposal version: {FINANCE_PROPOSAL_VERSION}. A rejection requires a reason. The submitter cannot approve their own proposal. Every decision is written to the audit log.</p>
+    <p className="mt-6 text-xs text-slate-500">Proposal version: {FINANCE_PROPOSAL_VERSION}. A rejection requires a reason. The submitter cannot approve their own proposal. Every decision is preserved in the versioned sign-off history and records the approver and timestamp.</p>
   </div></main>;
 }
 
