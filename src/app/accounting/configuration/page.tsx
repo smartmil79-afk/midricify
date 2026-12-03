@@ -30,7 +30,8 @@ function Status({status}:{status:Signoff["status"]}) {
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>{status.toUpperCase()}</span>;
 }
 
-export default async function FinanceConfigurationPage() {
+export default async function FinanceConfigurationPage({searchParams}:{searchParams:Promise<{result?:string;error?:string}>}) {
+  const params = await searchParams;
   const ctx = await getWorkspaceContext();
   if (!ctx?.organization || !ctx.membership) return <main className="min-h-screen bg-slate-50 p-8"><section className="mx-auto max-w-5xl rounded-2xl border bg-white p-8"><h1 className="text-2xl font-bold">Finance Configuration & Sign-off</h1><p className="mt-2 text-slate-600">Sign in to an active workspace to review finance proposals.</p></section></main>;
   if (!viewRoles.includes(ctx.membership.role)) return <main className="min-h-screen bg-slate-50 p-8"><section className="mx-auto max-w-5xl rounded-2xl border bg-white p-8"><h1 className="text-2xl font-bold">Finance Configuration & Sign-off</h1><p className="mt-2 text-slate-600">This section is restricted to Company Admins, Finance Officers, Accountants and Auditors.</p><Link href="/accounting" className="mt-4 inline-block text-sm font-semibold text-blue-700">← Back to Accounting</Link></section></main>;
@@ -50,7 +51,7 @@ export default async function FinanceConfigurationPage() {
   return <main className="min-h-screen bg-slate-50 p-5 md:p-10"><div className="mx-auto max-w-7xl">
     <Link href="/accounting" className="text-sm font-medium text-blue-700">← Accounting</Link>
     <div className="mt-4 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-3xl font-bold text-slate-900">Finance Configuration & Sign-off</h1><p className="mt-2 text-slate-600">Review and formally approve the proposed accounting foundation for {ctx.organization.name}.</p></div><span className="rounded-xl border bg-white px-4 py-2 text-sm text-slate-600">Base currency: <strong className="text-slate-900">{ctx.organization.base_currency}</strong></span></div>
-    {params.error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{decodeURIComponent(params.error)}</div>}
+    {params.error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{params.error}</div>}
     {params.result && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Finance configuration action recorded: {params.result.replaceAll("_"," ")}.</div>}
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Important:</strong> These are proposed defaults, not approved accounting policy. Approval records the Finance decision only. It does not create accounts, post journals, migrate historical invoices or payments, or change production.</div>
 
@@ -73,7 +74,7 @@ export default async function FinanceConfigurationPage() {
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">3. Opening-Balance & Historical AP Policy</h2>{latest.has("opening_balance_policy") && <Status status={latest.get("opening_balance_policy")!.status}/>}</div>
         <p className="mt-2 text-sm leading-6 text-slate-600">{FINANCE_PROPOSALS.opening_balance_policy.summary}</p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">{FINANCE_PROPOSALS.opening_balance_policy.rules.map((r,i)=><div key={r.heading} className="rounded-xl border bg-slate-50 p-4"><h3 className="font-semibold text-slate-900">{i+1}. {r.heading}</h3><p className="mt-1 text-sm leading-6 text-slate-600">{r.detail}</p></div>)}</div>
-        <ProposalActions type="opening_balance_policy" signoff={latest.get("opening_balance_policy")} canApprove={canApprove}/>
+        <ProposalActions type="opening_balance_policy" signoff={latest.get("opening_balance_policy")} canApprove={canApprove} currentUserId={ctx.user.id} actorNames={actorNames}/>
       </section>
     </div>
     <p className="mt-6 text-xs text-slate-500">Proposal version: {FINANCE_PROPOSAL_VERSION}. A rejection requires a reason. The submitter cannot approve their own proposal. Every decision is preserved in the versioned sign-off history and records the approver and timestamp.</p>
