@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {requireWorkspacePermission} from '@/lib/permissions';
+import {getWorkspaceContext} from '@/lib/workspace';
 
 function parseItems(raw:string){
  try { const v=JSON.parse(raw); if(!Array.isArray(v)||!v.length) return null;
@@ -15,8 +16,9 @@ export async function submitPurchaseRequest(formData:FormData){
  const department=String(formData.get('department_id')??'')||null, neededBy=String(formData.get('needed_by')??'')||null;
  const currency=String(formData.get('currency_code')??'NGN'), items=parseItems(String(formData.get('items_json')??''));
  if(title.length<3||justification.length<5||!items||items.some(i=>i.description.length<2||!Number.isFinite(i.quantity)||i.quantity<=0||!Number.isFinite(i.estimated_unit_price)||i.estimated_unit_price<0)) return {error:'Please check request details and every line item.'};
+ const ctx=await getWorkspaceContext();if(!ctx?.organization)return {error:'Select an active workspace first.'};
  const supabase=await createClient(); const {data:auth}=await supabase.auth.getUser(); if(!auth.user)return {error:'Please sign in.'};
- const {data,error}=await supabase.rpc('submit_purchase_request',{p_title:title,p_justification:justification,p_department_id:department,p_needed_by:neededBy,p_currency_code:currency,p_items:items});
+ const {data,error}=await supabase.rpc('submit_purchase_request_for_workspace',{p_organization_id:ctx.organization.id,p_title:title,p_justification:justification,p_department_id:department,p_needed_by:neededBy,p_currency_code:currency,p_items:items});
  if(error)return {error:error.message};
  redirect(`/procurement/${data}?result=request-submitted`);
 }
@@ -64,8 +66,9 @@ export async function savePurchaseRequestDraft(formData:FormData){
  const requestId=String(formData.get('request_id')??'')||null;
  const items=parseItems(String(formData.get('items_json')??''));
  if(title.length<3||justification.length<5||!items||items.some(i=>i.description.length<2||i.quantity<=0||i.estimated_unit_price<0||!Number.isFinite(i.quantity)||!Number.isFinite(i.estimated_unit_price)))return {error:'Check draft details and items.'};
+ const ctx=await getWorkspaceContext();if(!ctx?.organization)return {error:'Select an active workspace first.'};
  const supabase=await createClient();const {data:u}=await supabase.auth.getUser();if(!u.user)return {error:'Sign in required.'};
- const {data,error}=await supabase.rpc('save_purchase_request_draft',{p_request_id:requestId,p_title:title,p_justification:justification,p_department_id:department,p_needed_by:neededBy,p_currency_code:currency,p_items:items});
+ const {data,error}=await supabase.rpc('save_purchase_request_draft_for_workspace',{p_organization_id:ctx.organization.id,p_request_id:requestId,p_title:title,p_justification:justification,p_department_id:department,p_needed_by:neededBy,p_currency_code:currency,p_items:items});
  if(error)return {error:error.message};
  redirect(`/procurement/${data}?result=draft-saved`);
 }
@@ -135,8 +138,9 @@ export async function recordApPaymentAction(invoiceId:string,formData:FormData){
 
 export async function createDepartmentBudgetAction(formData:FormData){
  const denied=await requireWorkspacePermission(['budgets.manage','budget.manage']);if(denied)return denied;
+ const ctx=await getWorkspaceContext();if(!ctx?.organization)return {error:'Select an active workspace first.'};
  const supabase=await createClient();const {data:u}=await supabase.auth.getUser();if(!u.user)return {error:'Sign in required.'};
- const {data,error}=await supabase.rpc('create_department_budget',{p_department_id:String(formData.get('department_id')??'')||null,p_name:String(formData.get('name')??''),p_year:Number(formData.get('fiscal_year')),p_start:String(formData.get('period_start')??''),p_end:String(formData.get('period_end')??''),p_amount:Number(formData.get('allocated_amount')),p_currency:String(formData.get('currency_code')??'NGN'),p_budget_type:String(formData.get('budget_type')??'procurement')});
+ const {data,error}=await supabase.rpc('create_department_budget_for_workspace',{p_organization_id:ctx.organization.id,p_department_id:String(formData.get('department_id')??'')||null,p_name:String(formData.get('name')??''),p_year:Number(formData.get('fiscal_year')),p_start:String(formData.get('period_start')??''),p_end:String(formData.get('period_end')??''),p_amount:Number(formData.get('allocated_amount')),p_currency:String(formData.get('currency_code')??'NGN'),p_budget_type:String(formData.get('budget_type')??'procurement')});
  if(error)return {error:error.message};revalidatePath('/budgets');return {success:true};
 }
 export async function requestBudgetTransferAction(formData:FormData){
