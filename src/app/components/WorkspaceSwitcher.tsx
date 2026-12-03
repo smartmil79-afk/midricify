@@ -19,7 +19,6 @@ export async function WorkspaceSwitcher() {
   return <form action={switchWorkspace} className="fixed left-3 top-2 z-[59] md:left-[280px] md:top-4">
     <label htmlFor="active-workspace" className="sr-only">Active workspace</label>
     <select id="active-workspace" name="organization_id" defaultValue={ctx.organization?.id ?? ""}
-      onChange={undefined}
       className="max-w-[46vw] rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-800 shadow-md sm:max-w-64 sm:text-sm"
       aria-label="Switch workspace">
       {(organizations ?? []).map((org) => <option key={org.id} value={org.id}>{org.name} · {org.base_currency}</option>)}
