@@ -252,6 +252,16 @@ begin
   from public.ap_invoice_payments
   where invoice_id=new.invoice_id and id<>new.id;
 
+  -- Keep the trigger as the final integrity boundary even if a payment row is
+  -- inserted outside the normal RPC. The RPC also locks the invoice and checks
+  -- the outstanding balance before inserting.
+  if inv.status<>'approved' then
+    raise exception 'Only approved AP invoices can receive payments';
+  end if;
+  if new.amount<=0 or paid_before+new.amount>inv.total then
+    raise exception 'Payment exceeds the outstanding AP invoice balance';
+  end if;
+
   cash_base:=round(new.amount*rate,2);
   liability_base:=
     round(least(inv.total,paid_before+new.amount)*invoice_rate,2)
