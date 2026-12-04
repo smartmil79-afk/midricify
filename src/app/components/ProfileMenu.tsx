@@ -14,10 +14,10 @@ export function ProfileMenu(){
  useEffect(()=>{const close=(event:MouseEvent)=>{if(root.current&&!root.current.contains(event.target as Node))setOpen(false)};const key=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false)};document.addEventListener('mousedown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('mousedown',close);document.removeEventListener('keydown',key)}},[]);
  useEffect(()=>setOpen(false),[pathname]);
  const label=profile.name||profile.email||'My account';const initials=(profile.name||profile.email||'U').trim().slice(0,1).toUpperCase();
- return <div ref={root} className="fixed right-4 top-2 z-[60] md:right-6 md:top-4">
-  <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-label="Open profile menu" className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 p-1.5 pr-3 text-slate-800 shadow-md backdrop-blur hover:bg-white">
+ return <div ref={root} className="fixed right-3 top-3 z-[60] max-w-[calc(100vw-1.5rem)] md:right-6 md:top-4">
+  <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-label="Open profile menu" className="ml-auto flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white/95 p-1.5 pr-3 text-slate-800 shadow-md backdrop-blur hover:bg-white">
    <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-blue-100 text-sm font-bold text-blue-800">{profile.avatar?<img src={profile.avatar} alt="" className="h-full w-full object-cover"/>:profile.name||profile.email?<span>{initials}</span>:<UserCircle size={20}/>}</span>
-   <span className="hidden max-w-36 truncate text-sm font-semibold sm:block">{profile.name||'My account'}</span><ChevronDown size={15}/>
+   <span className="block max-w-[min(48vw,12rem)] truncate text-sm font-semibold sm:max-w-36">{profile.name||'My account'}</span><ChevronDown size={15}/>
   </button>
   {open&&<div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
    <div className="border-b p-4"><p className="truncate text-sm font-semibold text-slate-900">{label}</p><p className="mt-1 truncate text-xs text-slate-500">{profile.email}</p></div>
