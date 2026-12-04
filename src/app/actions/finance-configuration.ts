@@ -28,6 +28,20 @@ export async function submitFinanceConfigurationProposal(formData: FormData): Pr
   redirect(pagePath + '?result=submitted');
 }
 
+export async function activateFinanceConfiguration(): Promise<void> {
+  const ctx = await getWorkspaceContext();
+  if (!ctx?.organization || !ctx.membership) redirect(pagePath + '?error=Sign%20in%20to%20an%20active%20workspace');
+  if (!approverRoles.includes(ctx.membership.role)) redirect(pagePath + '?error=Finance%20Officer%20or%20Company%20Admin%20access%20required');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('activate_approved_finance_configuration', {
+    p_organization_id: ctx.organization.id
+  });
+  if (error) redirect(pagePath + '?error=' + encodeURIComponent(error.message));
+  revalidatePath(pagePath);
+  revalidatePath('/accounting');
+  redirect(pagePath + '?result=activated');
+}
+
 export async function decideFinanceConfiguration(formData: FormData): Promise<void> {
   const id = String(formData.get('signoff_id') ?? '');
   const decision = String(formData.get('decision') ?? '');
