@@ -2,7 +2,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import {requireWorkspacePermission} from '@/lib/permissions';
-export async function decideApproval(formData:FormData){
+type ApprovalActionResult = {error?:string;success?:boolean;data?:unknown};
+export async function decideApproval(formData:FormData):Promise<ApprovalActionResult>{
  const requestId=String(formData.get('request_id')??'');
  const decision=String(formData.get('decision')??'');
  const note=String(formData.get('note')??'').trim();

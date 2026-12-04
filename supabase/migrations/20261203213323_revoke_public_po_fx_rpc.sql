@@ -1,0 +1,2 @@
+revoke all on function public.create_purchase_order(uuid,uuid,text,date,text,text,numeric) from public, anon;
+grant execute on function public.create_purchase_order(uuid,uuid,text,date,text,text,numeric) to authenticated;
