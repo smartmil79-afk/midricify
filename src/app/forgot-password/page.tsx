@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import ForgotPasswordForm from './ForgotPasswordForm';
+export default function ForgotPasswordPage(){return <main className="min-h-screen grid place-items-center p-5 bg-[#12233F]"><div className="w-full max-w-md bg-white rounded-2xl p-8 shadow-xl"><div className="font-bold text-[#12233F] mb-8">MIDRICIFY</div><h1 className="text-2xl font-bold">Forgot password?</h1><p className="text-slate-500 text-sm mt-2">Enter your account email and we will send a password reset link if the account exists.</p><ForgotPasswordForm/><Link href="/login" className="block text-center text-sm text-slate-400 mt-5">Back to sign in</Link></div></main>}
