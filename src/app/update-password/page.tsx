@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import UpdatePasswordForm from './UpdatePasswordForm';
+export default function UpdatePasswordPage(){return <main className="min-h-screen grid place-items-center p-5 bg-[#12233F]"><div className="w-full max-w-md bg-white rounded-2xl p-8 shadow-xl"><div className="font-bold text-[#12233F] mb-8">MIDRICIFY</div><h1 className="text-2xl font-bold">Set a new password</h1><p className="text-slate-500 text-sm mt-2">Choose a new password for your MIDRICIFY account. Use at least 12 characters.</p><UpdatePasswordForm/><Link href="/login" className="block text-center text-sm text-slate-400 mt-5">Back to sign in</Link></div></main>}
