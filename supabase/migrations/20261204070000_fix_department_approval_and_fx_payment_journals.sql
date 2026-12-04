@@ -213,7 +213,7 @@ declare
   org public.organizations%rowtype;
   payable uuid; cash uuid; fx_gain uuid; fx_loss uuid; fy uuid; per uuid;
   seq bigint; jid uuid; rate numeric(20,8); invoice_rate numeric(20,8);
-  cash_base numeric(20,2); liability_base numeric(20,2); delta numeric(20,2);
+  cash_base numeric(20,2); liability_base numeric(20,2); delta numeric(20,2); paid_before numeric(20,2);
   u uuid:=auth.uid();
 begin
   select * into inv from public.ap_invoices
@@ -246,8 +246,16 @@ begin
   end if;
 
   -- Each partial settlement relieves the proportional invoice carrying value.
+  -- Calculate AP carrying-value relief cumulatively so rounding is absorbed by
+  -- the final instalment and the invoice carrying amount is fully cleared.
+  select coalesce(sum(amount),0) into paid_before
+  from public.ap_invoice_payments
+  where invoice_id=new.invoice_id and id<>new.id;
+
   cash_base:=round(new.amount*rate,2);
-  liability_base:=round(new.amount*invoice_rate,2);
+  liability_base:=
+    round(least(inv.total,paid_before+new.amount)*invoice_rate,2)
+    - round(least(inv.total,paid_before)*invoice_rate,2);
   delta:=cash_base-liability_base;
   if delta>0 and fx_loss is null then raise exception 'Configure realised FX loss mapping before settlement'; end if;
   if delta<0 and fx_gain is null then raise exception 'Configure realised FX gain mapping before settlement'; end if;
