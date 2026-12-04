@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/workspace";
 import { FINANCE_PROPOSALS, FINANCE_PROPOSAL_VERSION } from "@/lib/finance-proposals";
-import { decideFinanceConfiguration, submitFinanceConfigurationProposal } from "@/app/actions/finance-configuration";
+import { activateFinanceConfiguration, decideFinanceConfiguration, submitFinanceConfigurationProposal } from "@/app/actions/finance-configuration";
 
 type Signoff = {
   id: string;
@@ -25,7 +25,7 @@ const labels: Record<string, string> = {
 };
 const date = (value: string | null) => value ? new Date(value).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
-function Status({status}:{status:Signoff["status"]}) {
+function canActivate(role: string) { return approverRoles.includes(role); }\n\nfunction Status({status}:{status:Signoff["status"]}) {
   const style = status === "approved" ? "bg-emerald-50 text-emerald-700" : status === "rejected" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800";
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>{status.toUpperCase()}</span>;
 }
@@ -43,6 +43,12 @@ export default async function FinanceConfigurationPage({searchParams}:{searchPar
     .order("submitted_at", { ascending: false });
   const latest = new Map<string, Signoff>();
   for (const row of data ?? []) if (!latest.has(row.configuration_type)) latest.set(row.configuration_type, row as Signoff);
+  const { data: activation } = await supabase.from("finance_configuration_activations")
+    .select("version,activated_at,accounts_created,mappings_created")
+    .eq("organization_id", ctx.organization.id)
+    .maybeSingle();
+  const allApproved = ["chart_of_accounts","account_mappings","opening_balance_policy"]
+    .every((type) => latest.get(type)?.status === "approved");
   const actorIds = [...new Set((data ?? []).flatMap((row: any) => [row.submitted_by, row.decided_by].filter(Boolean)))];
   const { data: profiles } = actorIds.length ? await supabase.from("profiles").select("id,full_name").in("id", actorIds) : { data: [] };
   const actorNames = new Map((profiles ?? []).map((profile: any) => [profile.id, profile.full_name || profile.id]));
@@ -54,6 +60,19 @@ export default async function FinanceConfigurationPage({searchParams}:{searchPar
     {params.error && <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{params.error}</div>}
     {params.result && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Finance configuration action recorded: {params.result.replaceAll("_"," ")}.</div>}
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Important:</strong> These are proposed defaults, not approved accounting policy. Approval records the Finance decision only. It does not create accounts, post journals, migrate historical invoices or payments, or change production.</div>
+
+    {activation ? (
+      <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
+        <strong>Configuration activated</strong>
+        <p className="mt-1">Version {activation.version} activated on {date(activation.activated_at)}. {activation.accounts_created} new accounts and {activation.mappings_created} new mappings were installed. Opening-balance policy remains approved but no opening journal was posted.</p>
+      </section>
+    ) : allApproved && canActivate(ctx.membership.role) ? (
+      <form action={activateFinanceConfiguration} className="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+        <h2 className="font-semibold text-blue-950">All finance proposals are approved</h2>
+        <p className="mt-1 text-sm text-blue-900">Install the approved Chart of Accounts and procurement/AP mappings for this workspace. This will not post opening balances or alter historical transactions.</p>
+        <button className="mt-4 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Activate approved configuration</button>
+      </form>
+    ) : null}
 
     <div className="mt-7 grid gap-6 xl:grid-cols-2">
       <section className="rounded-2xl border bg-white p-5">
